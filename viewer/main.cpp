@@ -41,6 +41,8 @@ namespace hm {
     int maxVolumeBounces = 1;
     
     bool forceSingleGPU = false;
+    /*! use gpuIDs={-1} instead of calling selectGPUs() */
+    bool testMultiGPU = false;
     
     DPMode dpMode = DPMODE_NOT_SPECIFIED;
     
@@ -324,6 +326,8 @@ int main(int ac, char **av)
       fromCL.bgColor.w = std::stof(av[++i]);
     } else if (arg == "-dp" || arg == "--data-parallel") {
       fromCL.dpMode = DPMODE_DATA_PARALLEL;
+    } else if (arg == "--test-multiGPU") {
+      fromCL.testMultiGPU = true;
     } else if (arg == "-sg" || arg == "--single-gpu") {
       fromCL.forceSingleGPU = true;
     } else if (arg == "-dp1" || arg == "-dpsg" || arg == "--data-parallel-single-gpu") {
@@ -450,7 +454,10 @@ int main(int ac, char **av)
   for (int i=0;i<world->size;i++) {
     world->barrier();
     if (i != world->rank) continue;
-    gpuIDs = selectGPUs(world,localRank,localSize);
+    if (fromCL.testMultiGPU)
+      gpuIDs = { -1 };
+    else
+      gpuIDs = selectGPUs(world,localRank,localSize);
   }
   assert(!gpuIDs.empty());
   world->barrier();

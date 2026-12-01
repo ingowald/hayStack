@@ -29,6 +29,15 @@ namespace hm {
               << std::endl;
 
     anari.device = 0;
+    if (gpuID == -1) {
+      /* gpuID -1 means 'use any/all gpus you can' -> create a
+         multiGPU device; no tethering, no explicit cuda device */
+      anari.device = anari::newDevice(hayMaker->library, "multiGPU");
+      if (!anari.device)
+        throw std::runtime_error("#hanari: could not create ANARI 'multiGPU' device");
+      anari::commitParameters(anari.device, anari.device);
+      return;
+    }
 #if HS_MPI
     if (hayMaker->world->size > 1) {
       std::cout << "#hm: compiled with MPI support and running in MPI mode: trying to load anari mpi device" << std::endl;
