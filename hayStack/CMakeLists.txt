@@ -38,6 +38,8 @@ set(LOADER_SOURCES
   loader/IsoDump.cpp
   loader/OBJContent.h
   loader/OBJContent.cpp
+  loader/TachyContent.h
+  loader/TachyContent.cpp
   loader/SpheresFromFile.h
   loader/SpheresFromFile.cpp
   loader/MaterialsTest.h

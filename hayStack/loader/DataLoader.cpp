@@ -13,6 +13,7 @@
 #include "hayStack/loader/MiniContent.h"
 #include "hayStack/loader/UMeshContent.h"
 #include "hayStack/loader/OBJContent.h"
+#include "hayStack/loader/TachyContent.h"
 #include "hayStack/loader/DGEFContent.h"
 #include "hayStack/loader/VTPContent.h"
 #include "hayStack/loader/ColorMapper.h"
@@ -248,6 +249,8 @@ namespace hs {
           UMeshContent::create(this,url);
         else if (url.type == "xf")
           XFContent::create(this,url);
+        else if (url.type == "tachy")
+          TachyContent::create(this,url);
         else
           throw std::runtime_error
             ("could not recognize content type '"+url.type+"'");
@@ -264,6 +267,8 @@ namespace hs {
         VTUContent::create(this,addIfRequired("vtu://",contentDescriptor));
       } else if (endsWith(contentDescriptor,".obj")) {
         OBJContent::create(this,contentDescriptor);
+      } else if (endsWith(contentDescriptor,".tachy")) {
+        TachyContent::create(this,addIfRequired("tachy://",contentDescriptor));
       } else if (endsWith(contentDescriptor,".dgef")) {
         DGEFContent::create(this,contentDescriptor);
 #if HS_USD
