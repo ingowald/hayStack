@@ -530,6 +530,17 @@ int main(int ac, char **av)
                    localPartitions,
                    deviceConfigs);
 
+  /* build the initial anari world on *every* rank, before workers
+     go into MPIRenderEngine::runWorker() - the workers only ever do
+     what the viewer rank tells them to, and there is no command for
+     this, so if only rank 0 did it the workers' worlds would stay
+     empty */
+  if (world->rank == 0)
+    std::cout << MINI_TERMINAL_CYAN
+              << "#hs: building data groups"
+              << MINI_TERMINAL_DEFAULT << std::endl;
+  hayMaker->renderInitialAnariWorld();
+
   world->barrier();
   if (world->size == 1)
     // no MPI, render directly
@@ -568,14 +579,6 @@ int main(int ac, char **av)
     std::cout << MINI_TERMINAL_CYAN
               << "#hs: creating context"
               << MINI_TERMINAL_DEFAULT << std::endl;
-  // world->barrier();
-  if (world->rank == 0)
-    std::cout << MINI_TERMINAL_CYAN
-              << "#hs: building data groups"
-              << MINI_TERMINAL_DEFAULT << std::endl;
-  if (hayMaker)
-    hayMaker->renderInitialAnariWorld();
-  
   // world->barrier();
 
 # endif
