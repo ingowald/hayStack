@@ -74,7 +74,6 @@ namespace hm {
 
   void Viewer::loadXFEditState(const XFEditState &state)
   {
-    PRINT(state.xfColorMap[0]);
     xfEditor.setColorAndAlpha(state.xfColorMap.data(),
                               state.xfColorMap.size());
     emissionXfEditor.setColorAndAlpha(state.emissionColorMap.data(),
@@ -426,8 +425,6 @@ namespace hm {
     const vec2i renderSize(newSize.x - panelWidth, newSize.y);
     GLFWBaseViewer::resize(renderSize);
     fbDepth.resize(renderSize.x*renderSize.y);
-    PING; PRINT(fbPointer);
-    PRINT(fbDepth.data());
     renderer->resize(renderSize,
                      fbPointer,
                      true,
@@ -456,7 +453,6 @@ namespace hm {
     }
     if (emissionXfDirty) {
       auto cm = emissionXfEditor.getColorMap();
-      PING; PRINT(cm[0]);
       emissionXF.set(cm.data(), cm.size());
       emissionXF.domain = xf.domain;
       renderer->setEmissionTransferFunction(xfName,emissionXF);
@@ -465,7 +461,6 @@ namespace hm {
     }
 
     if (accumDirty) {
-      PING;
       renderer->resetAccumulation();
       accumDirty = false;
     }
