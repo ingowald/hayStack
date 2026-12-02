@@ -40,6 +40,7 @@ set(LOADER_SOURCES
   loader/OBJContent.cpp
   loader/TachyContent.h
   loader/TachyContent.cpp
+  loader/TachyParser.h
   loader/SpheresFromFile.h
   loader/SpheresFromFile.cpp
   loader/MaterialsTest.h

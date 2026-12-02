@@ -126,7 +126,7 @@ namespace hm {
       anari::setParameter(device, alt_frame,
                           "channel.color",
                           ANARI_UFIXED8_RGBA_SRGB);
-      if (hostDepth)
+      if (hasDepth)
         anari::setParameter(device, alt_frame,
                             "channel.depth", ANARI_FLOAT32);
       anari::commitParameters(device, alt_frame);
@@ -163,10 +163,9 @@ namespace hm {
     assert(!perDevice.empty());
     if (perDevice[0]->anari.world == 0)
       renderInitialAnariWorld();
-    
-    for (auto dev : perDevice)
-      dev->renderFrame();
 
+    for (auto dev : perDevice) 
+      dev->renderFrame();
     
     auto dev0 = perDevice[0];
     auto fb_color = anari::map<uint32_t>(dev0->anari.device,
@@ -229,7 +228,6 @@ namespace hm {
   void HayMaker::setEmissionTransferFunction(const std::string &xfName,
                                              const hs::TransferFunction &xf)
   {
-    PING; PRINT(xf.toString());
     for (auto dev : perDevice)
       dev->setEmissionTransferFunction(xfName,xf);
   }

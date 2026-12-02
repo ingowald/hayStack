@@ -161,8 +161,6 @@ namespace hm {
     auto device = anari.device;
     anari::setParameter(device, volume, "anisotropy", scatter.anisotropy);
     anari::setParameter(device, volume, "emissionStrength", scatter.emissionStrength);
-    PING; PRINT((int*)volume); PRINT(scatter.anisotropy);
-    PRINT(scatter.emissionStrength);
   }
 
   void AnariDeviceRenderer
@@ -230,7 +228,6 @@ namespace hm {
   ::setEmissionTransferFunction(const std::string &xfName,
                                 const TransferFunction &xf)
   {
-    PING; PRINT(xf.toString());
     applyEmissionTransferFunction(xfName,xf);
   }
 

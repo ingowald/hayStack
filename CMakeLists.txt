@@ -49,5 +49,5 @@ add_subdirectory(hayStack)
 #if (HS_VIEWER)
 add_subdirectory(viewer)
 #endif()
-add_subdirectory(tools)
+#add_subdirectory(tools)
 

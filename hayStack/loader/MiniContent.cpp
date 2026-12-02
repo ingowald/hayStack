@@ -27,25 +27,29 @@ namespace hs {
     size_t MiniContent::projectedSize()
     { return 2 * fileSize; }
 
+    /*! mini has env-map lights upside down (apparently) relative to
+        what the renderers expect; flip the texture vertically to
+        fix this. used for both env-maps in regular .mini content and
+        those loaded via '-env' */
+    void flipEnvMapVertically(mini::Scene::SP ms)
+    {
+      if (!ms || !ms->envMapLight) return;
+      Texture::SP tex = ms->envMapLight->texture;
+      if (!tex || tex->format != mini::Texture::FLOAT4) return;
+      std::cout << "#hs: flipping env-map texture" << std::endl;
+      vec4f *texels = (vec4f*)tex->data.data();
+      for (int iy=0;iy<tex->size.y/2;iy++) {
+        vec4f *lo = texels+tex->size.x*iy;
+        vec4f *hi = texels+tex->size.x*(tex->size.y-1-iy);
+        for (int ix=0;ix<tex->size.x;ix++)
+          std::swap(lo[ix],hi[ix]);
+      }
+    }
+
     void MiniContent::executeLoad(OnePartition &dataGroup)
     {
       mini::Scene::SP ms = mini::Scene::load(fileName);
-#if 1
-      // mini has evnmap lights upside down (apparently). fix this.
-      if (ms->envMapLight) {
-        Texture::SP tex = ms->envMapLight->texture;
-        if (tex && tex->format == mini::Texture::FLOAT4) {
-          std::cout << "#hs: flipping env-map texture" << std::endl;
-          vec4f *texels = (vec4f*)tex->data.data();
-          for (int iy=0;iy<tex->size.y/2;iy++)
-            for (int ix=0;ix<tex->size.x;ix++) {
-              vec4f *lo = texels+tex->size.x*iy;
-              vec4f *hi = texels+tex->size.x*(tex->size.y-1-iy);
-              std::swap(lo[ix],hi[ix]);
-            }
-        }
-      }
-#endif
+      flipEnvMapVertically(ms);
     
       if (ms->envMapLight) {
         // this is a hack for when splitting a model into multiple

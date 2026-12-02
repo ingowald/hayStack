@@ -237,63 +237,10 @@ namespace hs {
 
       
       GL_CHECK(glBindTexture(GL_TEXTURE_2D, fbTexture));
-      // cudaDeviceSynchronize();
       GL_CHECK(glTexSubImage2D(GL_TEXTURE_2D,0,
 			       0,0,
 			       fbSize.x, fbSize.y,
 			       GL_RGBA, GL_UNSIGNED_BYTE, fbPointer));
-#if 0
-      // cudaDeviceSynchronize();
-
-      glDisable(GL_LIGHTING);
-      glColor3f(1, 1, 1);
-
-      glMatrixMode(GL_MODELVIEW);
-      glLoadIdentity();
-
-      glEnable(GL_TEXTURE_2D);
-      glBindTexture(GL_TEXTURE_2D, fbTexture);
-      glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
-      glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
-
-      glDisable(GL_DEPTH_TEST);
-
-      // PRINT(uiViewport);
-      
-      // if (uiViewport.lower.x != -1)
-      //   glViewport(uiViewport.lower.x, uiViewport.lower.y,
-      //              uiViewport.upper.x, uiViewport.upper.y);
-      // else
-        glViewport(0, 0, fbSize.x, fbSize.y);
-
-      glMatrixMode(GL_PROJECTION);
-      glLoadIdentity();
-      // if (uiViewport.lower.x != -1)
-      //   glOrtho((float)uiViewport.lower.x,
-      //           (float)uiViewport.upper.x,
-      //           (float)uiViewport.lower.y,
-      //           (float)uiViewport.upper.y,
-      //           -1.f, 1.f);
-      // else
-        glOrtho(0.f, (float)fbSize.x, 0.f, (float)fbSize.y, -1.f, 1.f);
-      
-
-      glBegin(GL_QUADS);
-      {
-	glTexCoord2f(0.f, 0.f);
-	glVertex3f(0.f, 0.f, 0.f);
-
-	glTexCoord2f(0.f, 1.f);
-	glVertex3f(0.f, (float)fbSize.y, 0.f);
-
-	glTexCoord2f(1.f, 1.f);
-	glVertex3f((float)fbSize.x, (float)fbSize.y, 0.f);
-
-	glTexCoord2f(1.f, 0.f);
-	glVertex3f((float)fbSize.x, 0.f, 0.f);
-      }
-      glEnd();
-#endif
       glFlush();
     }
 
@@ -301,8 +248,6 @@ namespace hs {
       app that the camera got changed */
     void GLFWBaseViewer::updateCamera()
     {
-      // camera.digestInto(simpleCamera);
-      // if (isActive)
       camera.lastModified = getCurrentTime();
     }
 

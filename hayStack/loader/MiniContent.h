@@ -9,6 +9,10 @@ namespace hs {
   namespace loader {
     
     /*! a 'umesh' file of unstructured mesh data */
+    /*! flips a mini scene's env-map texture (if any) vertically, to
+        match renderer conventions */
+    void flipEnvMapVertically(mini::Scene::SP ms);
+
     struct MiniContent : public DistributedContent {
       MiniContent(const std::string &fileName);
 

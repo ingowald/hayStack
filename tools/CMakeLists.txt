@@ -22,3 +22,6 @@ target_link_libraries(miniSetMaterial miniScene)
 
 add_executable(swcMakeBinaries swcMakeBinaries.cpp)
 target_link_libraries(swcMakeBinaries miniScene)
+
+add_executable(tachyParser tachyParser.cpp)
+target_link_libraries(tachyParser hayStack)

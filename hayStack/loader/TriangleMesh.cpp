@@ -35,9 +35,9 @@ namespace hs {
       mesh->colors = withHeader::loadVectorOf<vec3f>(in);
       mesh->indices = withHeader::loadVectorOf<vec3i>(in);
       mini::DisneyMaterial::SP mat = std::make_shared<mini::DisneyMaterial>();
-      mat->metallic = .8f;
-      mat->roughness = 0.2f;
-      mat->transmission = .6f;
+      mat->metallic = .3f;
+      mat->roughness = 0.5f;
+      mat->transmission = .1f;
       mesh->material = mat;//mini::Matte::create();
       if (data.numParts > 1)
         throw std::runtime_error("cannot split meshes yet");

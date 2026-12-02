@@ -77,8 +77,12 @@ namespace hs {
     mini::Scene::SP loadEnvMap(const std::string &fileName)
     {
       if (fileName.empty()) return mini::Scene::create();
-      if (endsWith(fileName,".mini"))
-        return mini::Scene::load(fileName);
+      if (endsWith(fileName,".mini")) {
+        mini::Scene::SP scene = mini::Scene::load(fileName);
+        // same orientation fix as for env-maps in regular .mini content
+        loader::flipEnvMapVertically(scene);
+        return scene;
+      }
       if (endsWith(fileName,".usda")) {
 #if HS_USD
         mini::Scene::SP scene = loadUSD(fileName);
@@ -251,6 +255,12 @@ namespace hs {
           XFContent::create(this,url);
         else if (url.type == "tachy")
           TachyContent::create(this,url);
+        else if (url.type == "vmdmesh")
+          loader::VMDMesh::create(this,url);
+        else if (url.type == "vmdspheres")
+          loader::VMDSpheres::create(this,url);
+        else if (url.type == "vmdcyls")
+          loader::VMDCyls::create(this,url);
         else
           throw std::runtime_error
             ("could not recognize content type '"+url.type+"'");
@@ -302,7 +312,9 @@ namespace hs {
       } else if (endsWith(contentDescriptor,".xf")) {
         XFContent::create(this,addIfRequired("xf://",contentDescriptor));
       } else {
-        throw std::runtime_error("no explicit 'loader://' specified, and could not determine type from file extension, either...!?");
+        throw std::runtime_error("no explicit 'loader://' specified for '"
+                                 +contentDescriptor
+                                 +"', and could not determine type from file extension, either...!?");
       }
     }
     

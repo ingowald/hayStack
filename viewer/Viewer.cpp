@@ -21,12 +21,6 @@ namespace hm {
       worldBounds(worldBounds),
       currentCamera(defaultCamera)
   {
-    PING; PRINT(loadedXFs.size());
-    for (auto &xf : loadedXFs) {
-      PRINT(xf.first);
-      PRINT(xf.second->toString());
-    }
-    
     xf.domain = worldBounds.scalars;
     uiIsOn = !worldBounds.scalars.empty();
     emissionXF.domain = worldBounds.scalars;
@@ -432,6 +426,8 @@ namespace hm {
     const vec2i renderSize(newSize.x - panelWidth, newSize.y);
     GLFWBaseViewer::resize(renderSize);
     fbDepth.resize(renderSize.x*renderSize.y);
+    PING; PRINT(fbPointer);
+    PRINT(fbDepth.data());
     renderer->resize(renderSize,
                      fbPointer,
                      true,
@@ -469,6 +465,7 @@ namespace hm {
     }
 
     if (accumDirty) {
+      PING;
       renderer->resetAccumulation();
       accumDirty = false;
     }
