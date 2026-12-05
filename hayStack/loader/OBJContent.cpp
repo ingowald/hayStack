@@ -3,6 +3,7 @@
 
 #include "hayStack/loader/OBJContent.h"
 #include "hayStack/loader/DataLoader.h"
+#include "hayStack/TriangleMesh.h"
 
 #define TINYOBJLOADER_IMPLEMENTATION
 #include "tiny_obj_loader.h"
@@ -35,7 +36,10 @@ namespace mini {
   int addVertex(Mesh::SP mesh,
                 tinyobj::attrib_t &attributes,
                 const tinyobj::index_t &idx,
-                std::map<tinyobj::index_t,int> &knownVertices)
+                std::map<tinyobj::index_t,int> &knownVertices,
+                /*! if non-null, per-vertex colors (from the 'v x y z r
+                    g b' extension) get appended to this */
+                std::vector<vec3f> *colors = nullptr)
   {
     if (knownVertices.find(idx) != knownVertices.end())
       return knownVertices[idx];
@@ -48,6 +52,10 @@ namespace mini {
     knownVertices[idx] = newID;
 
     mesh->vertices.push_back(vertex_array[idx.vertex_index]);
+    if (colors) {
+      const vec3f *color_array = (const vec3f*)attributes.colors.data();
+      colors->push_back(color_array[idx.vertex_index]);
+    }
     if (idx.normal_index >= 0) {
       while (mesh->normals.size() < mesh->vertices.size())
         mesh->normals.push_back(normal_array[idx.normal_index]);
@@ -166,7 +174,13 @@ namespace mini {
     return texture;
   }
   
-  Scene::SP loadOBJ(const std::string &objFile)
+  /*! load an OBJ file. If the file uses the common 'v x y z r g b'
+      vertex color extension (and _all_ vertices have colors), the
+      meshes get returned as hs::TriangleMeshes (with per-vertex
+      colors) in 'coloredMeshes' (mini::Mesh has no vertex colors);
+      otherwise they go into the returned mini scene */
+  Scene::SP loadOBJ(const std::string &objFile,
+                    std::vector<hs::TriangleMesh::SP> &coloredMeshes)
   {
     Scene::SP scene = std::make_shared<Scene>();
     Object::SP model = std::make_shared<Object>();
@@ -188,10 +202,18 @@ namespace mini {
                          &err,
                          objFile.c_str(),
                          modelDir.c_str(),
-                         /* triangulate */true);
+                         /* triangulate */true,
+                         /* default_vcols_fallback */false);
     if (!readOK) {
       throw std::runtime_error("Could not read OBJ model from "+objFile+" : "+err);
     }
+
+    const bool hasVertexColors
+      = !attributes.colors.empty()
+      && attributes.colors.size() == attributes.vertices.size();
+    if (hasVertexColors)
+      std::cout << "OBJ file has per-vertex colors ('v x y z r g b')"
+                << std::endl;
 
     if (materials.empty())
       std::cout << MINI_TERMINAL_RED
@@ -246,6 +268,8 @@ namespace mini {
       for (int materialID : materialIDs) {
         std::map<tinyobj::index_t,int> knownVertices;
         Mesh::SP mesh = std::make_shared<Mesh>();
+        std::vector<vec3f> colors;
+        std::vector<vec3f> *pColors = hasVertexColors ? &colors : nullptr;
         // mesh->material
         //   = (materialID < ourMaterials.size())
         //   ? ourMaterials[materialID]
@@ -259,9 +283,9 @@ namespace mini {
           tinyobj::index_t idx1 = shape.mesh.indices[3*faceID+1];
           tinyobj::index_t idx2 = shape.mesh.indices[3*faceID+2];
           
-          vec3i idx(addVertex(mesh, attributes, idx0, knownVertices),
-                    addVertex(mesh, attributes, idx1, knownVertices),
-                    addVertex(mesh, attributes, idx2, knownVertices));
+          vec3i idx(addVertex(mesh, attributes, idx0, knownVertices, pColors),
+                    addVertex(mesh, attributes, idx1, knownVertices, pColors),
+                    addVertex(mesh, attributes, idx2, knownVertices, pColors));
           mesh->indices.push_back(idx);
         }
         Texture::SP diffuseTexture = {};
@@ -293,7 +317,16 @@ namespace mini {
           
         if (mesh->vertices.empty())
           /* ignore this mesh */;
-        else {
+        else if (hasVertexColors) {
+          hs::TriangleMesh::SP tm = hs::TriangleMesh::create();
+          tm->vertices = std::move(mesh->vertices);
+          tm->indices  = std::move(mesh->indices);
+          tm->colors   = std::move(colors);
+          if (mesh->normals.size() == tm->vertices.size())
+            tm->normals = std::move(mesh->normals);
+          tm->material = mesh->material;
+          coloredMeshes.push_back(tm);
+        } else {
           model->meshes.push_back(mesh);
         }
       }
@@ -309,7 +342,12 @@ namespace hs {
 
     void OBJContent::executeLoad(OnePartition &dataGroup) 
     {
-      dataGroup.minis.push_back(mini::loadOBJ(fileName));
+      std::vector<hs::TriangleMesh::SP> coloredMeshes;
+      mini::Scene::SP scene = mini::loadOBJ(fileName,coloredMeshes);
+      for (auto tm : coloredMeshes)
+        dataGroup.triangleMeshes.push_back(tm);
+      if (!scene->instances[0]->object->meshes.empty())
+        dataGroup.minis.push_back(scene);
     }
     
   }
