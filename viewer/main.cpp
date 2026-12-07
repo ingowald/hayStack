@@ -69,6 +69,7 @@ namespace hm {
     //   int numSteps = 0;
     // } cameraPath;
     bool measure = 0;
+    int measure_numFrames = 0;
     std::string envMapFileName;
     hs::VolumeScatterSettings scatterSettings;
   };
@@ -362,6 +363,9 @@ int main(int ac, char **av)
       loader.defaultRadius = std::stof(av[++i]);
     } else if (arg == "--measure") {
       fromCL.measure = true;
+    } else if (arg == "--measure-frames") {
+      fromCL.measure = true;
+      fromCL.measure_numFrames = std::stoi(av[++i]);
     } else if (arg == "-o") {
       fromCL.outFileName = av[++i];
     } else if (arg == "--dir-light") {
@@ -693,14 +697,20 @@ int main(int ac, char **av)
       renderer->renderFrame();
       ++numFramesRendered;
       double t1 = getCurrentTime();
-      
+
+      bool measureFixedSPP = fromCL.measure_numFrames > 0;
       int numFramesMeasured = numFramesRendered - measure_warmup_frames;
       float numSecondsMeasured
         = (numFramesMeasured < 1)
         ? 0.f
         : float(t1 - measure_t0);
-      if (numFramesMeasured >= measure_max_frames ||
-          numSecondsMeasured >= measure_max_seconds) {
+
+      bool doneMeasuring
+        = measureFixedSPP
+        ? (numFramesMeasured == fromCL.measure_numFrames)
+        : (numFramesMeasured >= measure_max_frames ||
+           numSecondsMeasured >= measure_max_seconds);
+      if (doneMeasuring) {
         std::cout << "measure: rendered " << numFramesMeasured << " frames in " << numSecondsMeasured << ", that is:" << std::endl;
         std::cout << "FPS " << double(numFramesMeasured/numSecondsMeasured) << std::endl;
         stbi_flip_vertically_on_write(true);
