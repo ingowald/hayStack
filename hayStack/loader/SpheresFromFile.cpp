@@ -9,6 +9,26 @@ namespace hs {
   namespace loader {
     extern bool verbose;
   
+    /*! throws if any of the given scalar indices lies outside of the
+        'stride' many scalars stored per sphere; -1 means 'not used' */
+    static void checkIndices(int stride, int sidx, int ridx, int cidx)
+    {
+      auto check = [stride](const char *name, int idx, int numScalars) {
+        if (idx >= 0 && idx+numScalars > stride)
+          throw std::runtime_error
+            ("spheres: "+std::string(name)+"="+std::to_string(idx)
+             +(numScalars > 1
+               ? " (which reads "+std::to_string(numScalars)+" scalars)"
+               : std::string())
+             +" is out of range for stride="+std::to_string(stride)
+             +"; did you forget to specify 'stride'?");
+      };
+      check("sidx",sidx,1);
+      check("ridx",ridx,1);
+      // color is three consecutive scalars: r,g,b
+      check("cidx",cidx,3);
+    }
+
     SpheresFromFile::SpheresFromFile(const ResourceSpecifier &data,
                                      int thisPartID,
                                      float defaultRadius)
@@ -45,7 +65,6 @@ namespace hs {
       /* index of scalar to be used for color mapping; '-1' means 'no
          color mapping' */
       int sidx   = data.get_int("sidx",-1);
-      assert(sidx < stride);
 
       /* index of scalar to be used for storing radius; '-1' means 'no
          radius' */
@@ -61,6 +80,7 @@ namespace hs {
       if (format == "xyzr")   { stride=4; ridx= 3; sidx=-1; cidx=-1; }
       if (format == "xyzf")   { stride=4; ridx=-1; sidx= 3; cidx=-1; }
       if (format == "xyzrgb") { stride=4; ridx= 3; sidx=-1; cidx= 3; }
+      checkIndices(stride,sidx,ridx,cidx);
 
       ColorMapper colorMapper(data);
       if (sidx >= 0 && !colorMapper.valid())
@@ -133,7 +153,6 @@ namespace hs {
       /* index of scalar to be used for color mapping; '-1' means 'no
          color mapping' */
       int sidx   = data.get_int("sidx",-1);
-      assert(sidx < stride);
 
       /* index of scalar to be used for storing radius; '-1' means 'no
          radius' */
@@ -149,6 +168,7 @@ namespace hs {
       if (format == "xyzr")   { stride=4; ridx= 3; sidx=-1; cidx=-1; }
       if (format == "xyzf")   { stride=4; ridx=-1; sidx= 3; cidx=-1; }
       if (format == "xyzrgb") { stride=4; ridx= 3; sidx=-1; cidx= 3; }
+      checkIndices(stride,sidx,ridx,cidx);
 
       ColorMapper colorMapper(data);
       if (sidx >= 0 && !colorMapper.valid())
@@ -210,7 +230,6 @@ namespace hs {
         
         if (ridx >= 0) {
           spheres->radii.push_back(scalars[ridx]);
-          PING;
         } else
           /* no radius in particle */
           ;
