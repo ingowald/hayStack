@@ -18,6 +18,13 @@
 
 namespace hs {
   
+  std::string SphereSet::toString() const
+  {
+    std::stringstream ss;
+    ss << "hs::SphereSet{N=" << origins.size() << ",origin[0]=" << origins[0] << "}";
+    return ss.str();
+  }
+  
   box3f SphereSet::getBounds() const
   {
     box3f bounds;

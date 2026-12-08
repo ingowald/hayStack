@@ -28,6 +28,8 @@ namespace hs {
     static SP create() { return std::make_shared<SphereSet>(); }
     
     box3f getBounds() const;
+
+    std::string toString() const;
     
     std::vector<vec3f> origins;
     std::vector<vec3f> colors;

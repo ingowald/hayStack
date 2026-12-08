@@ -178,7 +178,7 @@ namespace hm {
       return parseCommaSeparatedListOfInts(hcd);
     }
     const char *cvd = getenv("CUDA_VISIBLE_DEVICES");
-    if (hcd) {
+    if (cvd) {
       std::cout << "#hs(" << world->rank << "): found CUDA_VISIBLE_DEVICES being set in env, using GPUs 0,1,... etc" << std::endl;
       auto cudaGPUs = parseCommaSeparatedListOfInts(hcd);
       std::vector<int> result;
@@ -187,17 +187,29 @@ namespace hm {
       return result;
     }
 
-    if (world->size == 1) {
-      return { -1 };
+    if (world->size > 1)
+      // we're in MPI mode. let's assume the user wants one gpu per
+      // rank, and that if he launched multiple ranks on the same node
+      // he wants a different one on each rank.
+      return { localRank % localSize };
+
+    /* iw - might possibhly want to allow a user to specify - command
+       line ? - that there's N different GPus to use. _or_ might want
+       to check that via cuda, but then we have to depend on cuda to
+       build. for now, assume user will set this via HS_CUDA_DEVICES
+       if requried. */
+    
+    // from here on we're single-rank, but might still have multiple GPUs.
+    if (fromCL.ndg > 1) {
+      std::cout << "#hs: we're running single-process, but user specified multiple data groups; creating one gpu ID for each" << std::endl;
+      std::vector<int> result;
+      for (int i=0;i<fromCL.ndg;i++)
+        result.push_back(i);
+      return result;
     }
     
-    if (localSize == 1) {
-      std::cout << "#hs: single data rank per process, no dedicated gpus specified in env -> selecting gpuIDs={-1} to indicate 'any you can'" << std::endl;
-      return { -1 };
-    }
-    
-    return { localRank % localSize };
-    // return { 0 };
+    std::cout << "#hs: running in non-mpi, non-data parallel mode.single data rank per process, no dedicated gpus specified in env -> selecting gpuIDs={-1} to indicate 'any you can'" << std::endl;
+    return { -1 };
   }
     
   inline float lerp_l(float f, float a, float b)
@@ -465,6 +477,8 @@ int main(int ac, char **av)
   }
   assert(!gpuIDs.empty());
   world->barrier();
+
+  PING; PRINT(gpuIDs.size());
   
   if (world->size > 1 && fromCL.dpMode == DPMODE_NOT_SPECIFIED)
     throw std::runtime_error("you're running haystack in MPI mode, and with more than one rank, but didn't specify num data groups (-ndg <n>), or whether you want to run data parallel (-dp|--data-parallel) or data replicated (-dr|--data-replicated). Just to make sure we're not actually running the wrong mode I'll hereby bail out ...");

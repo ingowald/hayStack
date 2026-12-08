@@ -29,7 +29,7 @@ namespace hm {
               << std::endl;
 
     anari.device = 0;
-    if (gpuID == -1) {
+    if (gpuID == -1 && tetherCount == 1 && hayMaker->world->size == 1) {
       /* gpuID -1 means 'use any/all gpus you can' -> create a
          multiGPU device; no tethering, no explicit cuda device */
       anari.device = anari::newDevice(hayMaker->library, "multiGPU");
@@ -375,9 +375,10 @@ namespace hm {
     // ------------------------------------------------------------------
     // render all spheres
     // -----------------------------------------------------------------
-    for (auto content : myData.sphereSets)
+    for (auto content : myData.sphereSets) {
       for (auto created : create(*content))
         rootGeoms.push_back(created);
+    }
     
     for (auto content : myData.capsuleSets)
       for (auto created : create(*content))
@@ -445,7 +446,7 @@ namespace hm {
     // now that all light and instances have been _created_ and
     // appended to the respective arrays, add these to the model
     // ==================================================================
-    
+
     rootGroup = createGroup(rootGeoms,{});
     rootInstances.groups.push_back(rootGroup);
     rootInstances.xfms.push_back(affine3f{});

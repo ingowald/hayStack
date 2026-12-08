@@ -67,6 +67,9 @@ namespace hs {
         vec4f v;
         char line[10000];
         while (!feof(file) && fgets(line,10000,file)) {
+          // skip empty (or whitespace-only) lines
+          if (line[strspn(line," \t\r\n")] == 0)
+            continue;
           if (sscanf(line,"%f %f %f %f",&v.x,&v.y,&v.z,&v.w) == 4)
             mapColors.push_back(v);
           else
