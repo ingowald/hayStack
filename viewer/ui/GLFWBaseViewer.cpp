@@ -218,7 +218,11 @@ namespace hs {
     void GLFWBaseViewer::draw()
     {
       glfwMakeContextCurrent(handle);
+#ifndef __APPLE__
+      // the core profile that macOS requires does not have this (and
+      // doesn't need it: the texture gets drawn by imgui's shaders)
       glEnable(GL_TEXTURE_2D);
+#endif
 
 #if 1
       if (fbTexture == 0) {
