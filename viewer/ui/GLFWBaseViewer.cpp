@@ -286,7 +286,13 @@ namespace hs {
     void GLFWBaseViewer::mouseMotion(const vec2i &newMousePosition)
     {
       if (lastMousePosition != vec2i(-1)) {
-        if (leftButton.isPressed && leftButton.ctrlWhenPressed)
+        // alternatives to dragging with the right button, which is awkward
+        // on trackpads. (has to be first, because it includes ctrl)
+        if (leftButton.isPressed
+            && ((leftButton.ctrlWhenPressed && leftButton.shiftWhenPressed)
+                || leftButton.altWhenPressed))
+          mouseDragRight (newMousePosition,newMousePosition-lastMousePosition);
+        else if (leftButton.isPressed && leftButton.ctrlWhenPressed)
           mouseDragCenter(newMousePosition,newMousePosition-lastMousePosition);
         else if (leftButton.isPressed)
           mouseDragLeft  (newMousePosition,newMousePosition-lastMousePosition);
@@ -340,6 +346,11 @@ namespace hs {
       if (cameraManipulator) cameraManipulator->mouseButtonRight(where,pressed);
 
       lastMousePosition = where;
+    }
+
+    void GLFWBaseViewer::mouseScroll(float amount)
+    {
+      if (cameraManipulator) cameraManipulator->mouseScroll(amount);
     }
 
     /*! this gets called when the user presses a key on the keyboard ... */
@@ -510,6 +521,22 @@ namespace hs {
       gw->mouseButton(button,action,mods);
     }
 
+    /*! callback for mouse wheel, or two-finger scrolling on a trackpad */
+    static void glfwindow_scroll_cb(GLFWwindow *window,
+                                    double xoffset,
+                                    double yoffset)
+    {
+      GLFWBaseViewer *gw = static_cast<GLFWBaseViewer*>(glfwGetWindowUserPointer(window));
+      assert(gw);
+
+      ImGui_ImplGlfw_ScrollCallback(window, xoffset, yoffset);
+      if (ImGui::GetIO().WantCaptureMouse)
+        return; // scrolling in the UI panel, not in the 3D view
+
+      if (yoffset != 0.)
+        gw->mouseScroll((float)yoffset);
+    }
+
     void GLFWBaseViewer::mouseButton(int button, int action, int mods)
     {
       const bool pressed = (action == GLFW_PRESS);
@@ -583,6 +610,7 @@ namespace hs {
       resize(vec2i(width,height));
       glfwSetFramebufferSizeCallback(handle, glfwindow_reshape_cb);
       glfwSetMouseButtonCallback(handle, glfwindow_mouseButton_cb);
+      glfwSetScrollCallback(handle, glfwindow_scroll_cb);
       glfwSetKeyCallback(handle, glfwindow_key_cb);
       glfwSetCharCallback(handle, glfwindow_char_cb);
       glfwSetCursorPosCallback(handle, glfwindow_mouseMotion_cb);

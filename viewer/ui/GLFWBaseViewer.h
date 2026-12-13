@@ -142,6 +142,10 @@ namespace hs {
       /*! mouse button got either pressed or released at given location */
       virtual void mouseButtonRight (const vec2i &where, bool pressed);
 
+      /*! mouse wheel, or two-finger scrolling on a trackpad; amount is
+          in wheel 'clicks', and positive when scrolling up */
+      virtual void mouseScroll(float amount);
+
       /*! this gets called when the user presses a key on the keyboard ... */
       virtual void key(char key, const vec2i &/*where*/);
       /*! this gets called when the user presses a 'special' key on

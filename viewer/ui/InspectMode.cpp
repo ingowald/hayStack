@@ -10,6 +10,7 @@ namespace hs {
     const float kbd_rotate_degrees = 10.f;
     const float degrees_per_drag_fraction = 150;
     const float pixels_per_move = 10.f;
+    const float moves_per_scroll = .25f;
 
     CameraInspectMode::CameraInspectMode(GLFWBaseViewer *viewer,
                                        const box3f &validPoiBounds,
@@ -152,6 +153,12 @@ namespace hs {
     {
       const vec2f fraction = vec2f(delta) / vec2f(viewer->getWindowSize());
       move(fraction.y*pixels_per_move);
+    }
+
+    /*! moves forward/backward, same as dragging with right button */
+    void CameraInspectMode::mouseScroll(float amount)
+    {
+      move(amount*moves_per_scroll);
     }
 
     void CameraInspectMode::mouseButtonLeft(const vec2i &where, bool pressed)

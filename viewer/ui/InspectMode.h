@@ -92,6 +92,9 @@ namespace hs {
       /*! mouse got dragged with left button pressedn, by 'delta'
           pixels, at last position where */
       virtual void mouseDragCenter(const vec2i &where, const vec2i &delta) override;
+
+      /*! moves forward/backward, same as dragging with right button */
+      virtual void mouseScroll(float amount) override;
       
       /*! mouse button got either pressed or released at given location */
       virtual void mouseButtonLeft(const vec2i &where, bool pressed) override;
