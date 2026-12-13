@@ -68,6 +68,45 @@ my command line parameters. In no particular order:
 - `--bg-color r g b a`: specify (constant) background color
 - `--ambient float`: ambient illumination
 
+# Interactive Viewer Controls
+
+Controls for the interactive viewer (`hsViewer`). These are the same on
+Linux, Windows, and Mac.
+
+### Moving the camera
+
+| Action | Mouse / trackpad | Keyboard |
+|---|---|---|
+| rotate | left-drag | `w` `a` `s` `d`, or arrow keys |
+| move forward/backward | right-drag, ctrl-shift-left-drag, alt-left-drag, or scroll | `e` / `c`, or page up / page down |
+| pan | center-drag, or ctrl-left-drag | |
+
+- Dragging *down* moves forward, dragging *up* moves backward.
+- On a Mac the `alt` key is the `option` key. Ctrl-shift-left-drag,
+  alt-left-drag, and scrolling (with two fingers) are meant for
+  trackpads and mice without a right mouse button.
+- Moving forward/backward moves the camera, it does *not* change the
+  field of view; for that, use `-fovy` on the command line.
+- `+` / `-`: double/halve the speed of all camera motion except rotation
+
+There are two camera modes:
+
+- `i`: *inspect* mode (default); rotates around a point of interest, and moves
+  towards/away from that point (but not past it)
+- `f`: *fly* mode; rotates around the camera's own position, and moves
+  freely along the viewing direction
+
+### Other keys
+
+- `C` (upper case): print current camera to the terminal, in a format
+  that can be used on the command line
+- `!`: save a screen shot to `hayThere.png`, in the current directory
+- `u`: show/hide the UI panel
+- `T` (upper case): save the current transfer function to `hayThere.xf`
+- `(` / `)`: decrease/increase focal length by 10% (`9` / `0`: by 1%)
+- `{` / `}`: decrease/increase lens radius, for depth of field, by 10%
+  (`[` / `]`: by 1%)
+
 # Loadable Content Specifiers
 
 Every command line argument passed to haystack that is not in itself a
