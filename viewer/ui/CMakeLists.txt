@@ -36,7 +36,9 @@ add_library(hs_imgui STATIC
   ../../3rdParty/imgui/backends/imgui_impl_glfw.cpp
   ../../3rdParty/imgui/backends/imgui_impl_opengl3.cpp
 )
-target_link_libraries(hs_imgui PUBLIC hs-config)
+# imgui's glfw backend needs glfw's headers, which are not always in a
+# system path (eg, homebrew on mac)
+target_link_libraries(hs_imgui PUBLIC hs-config glfw)
 target_include_directories(hs_imgui PUBLIC
   ../../3rdParty/imgui
   ../../3rdParty/imgui/backends
