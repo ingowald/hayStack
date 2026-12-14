@@ -15,6 +15,9 @@
 #endif
 #include "stb/stb_image.h"
 #include "stb/stb_image_write.h"
+#if HS_CUDA
+# include <cuda_runtime_api.h>
+#endif
 
 namespace hm {
 
@@ -45,6 +48,9 @@ namespace hm {
     bool testMultiGPU = false;
     
     DPMode dpMode = DPMODE_NOT_SPECIFIED;
+    /*! whether '-dp' was given explicitly; dpMode alone can't tell us
+        because '-ndg' sets that, too */
+    bool dpFlagGiven = false;
     
     /*! which color map to use for color mapping (if applicable) */
     int cmID = 0;
@@ -166,6 +172,20 @@ namespace hm {
     return std::stoi(var);
   }
 
+  /*! number of GPUs that cuda can see (this respects
+      CUDA_VISIBLE_DEVICES); 0 if there are none, or if haystack was
+      built without cuda */
+  int getNumCudaDevices()
+  {
+#if HS_CUDA
+    int count = 0;
+    if (cudaGetDeviceCount(&count) != cudaSuccess) return 0;
+    return count;
+#else
+    return 0;
+#endif
+  }
+
   std::vector<int> selectGPUs(Comm::SP world, int localRank, int localSize)
   {
 #ifdef __APPLE__
@@ -177,12 +197,35 @@ namespace hm {
       std::cout << "#hs(" << world->rank << "): found HS_CUDA_DEVICES, using this" << std::endl;
       return parseCommaSeparatedListOfInts(hcd);
     }
+
+    if (world->size == 1
+        && fromCL.dpFlagGiven
+        && fromCL.dpMode == DPMODE_DATA_PARALLEL
+        && !fromCL.forceSingleGPU) {
+      // single process, and user asked for data parallel: use all GPUs
+      // cuda can see. if that isn't enough to give each data group its
+      // own GPU we'd silently drop some groups, so don't do it then.
+      int numDevices = getNumCudaDevices();
+      if (numDevices > 0 && numDevices >= fromCL.ndg) {
+        std::cout << "#hs: single-process data parallel mode, using all "
+                  << numDevices << " GPU(s) reported by cuda" << std::endl;
+        std::vector<int> result;
+        for (int i=0;i<numDevices;i++)
+          result.push_back(i);
+        return result;
+      }
+    }
+    
     const char *cvd = getenv("CUDA_VISIBLE_DEVICES");
-    if (cvd) {
+    if (cvd && *cvd) {
       std::cout << "#hs(" << world->rank << "): found CUDA_VISIBLE_DEVICES being set in env, using GPUs 0,1,... etc" << std::endl;
-      auto cudaGPUs = parseCommaSeparatedListOfInts(hcd);
+      // only need to know how many there are, cuda re-numbers them to
+      // 0,1,...; do not parse as ints, entries can also be UUIDs
+      int numGPUs = 1;
+      for (const char *c = cvd; *c; ++c)
+        if (*c == ',') numGPUs++;
       std::vector<int> result;
-      for (int i=0;i<cudaGPUs.size();i++)
+      for (int i=0;i<numGPUs;i++)
         result.push_back(i);
       return result;
     }
@@ -194,10 +237,9 @@ namespace hm {
       return { localRank % localSize };
 
     /* iw - might possibhly want to allow a user to specify - command
-       line ? - that there's N different GPus to use. _or_ might want
-       to check that via cuda, but then we have to depend on cuda to
-       build. for now, assume user will set this via HS_CUDA_DEVICES
-       if requried. */
+       line ? - that there's N different GPus to use. for now, other
+       than for '-dp' (see above) assume user will set this via
+       HS_CUDA_DEVICES if requried. */
     
     // from here on we're single-rank, but might still have multiple GPUs.
     if (fromCL.ndg > 1) {
@@ -338,6 +380,7 @@ int main(int ac, char **av)
       fromCL.bgColor.z = std::stof(av[++i]);
       fromCL.bgColor.w = std::stof(av[++i]);
     } else if (arg == "-dp" || arg == "--data-parallel") {
+      fromCL.dpFlagGiven = true;
       fromCL.dpMode = DPMODE_DATA_PARALLEL;
     } else if (arg == "--test-multiGPU") {
       fromCL.testMultiGPU = true;
@@ -489,9 +532,18 @@ int main(int ac, char **av)
       // _parallel_mode. if not otherwise specified, use one data
       // group per rank))
       fromCL.ndg = world->size;
+    else if (fromCL.dpMode == DPMODE_DATA_PARALLEL && !fromCL.forceSingleGPU)
+      // single process, but data parallel: one data group per GPU
+      fromCL.ndg = (int)gpuIDs.size();
     else
       fromCL.ndg = 1;
-  }
+  } else if (world->size > 1) {
+    if (fromCL.ndg > world->size)
+      // note we can still have islands if we run multiple ranks per node (w/ one gpu per rank)
+      throw std::runtime_error("hs.mpi: cannot have more data groups than ranks!?");
+    if (world->size % fromCL.ndg)
+      throw std::runtime_error("hs.mpi: world size is not a multipel of num data groups. can't form cycles this way");
+  } 
   
   int numDataGroupsGlobally = fromCL.ndg;
   int dataPerRank   = fromCL.dpr;

@@ -291,6 +291,9 @@ namespace hs {
         loader::VMDCyls::create(this,addIfRequired("vmdcyls://",contentDescriptor));
       } else if (endsWith(contentDescriptor,".vmdspheres")) {
         loader::VMDSpheres::create(this,addIfRequired("vmdspheres://",contentDescriptor));
+      } else if (endsWith(contentDescriptor,".spheres.f32")) {
+        // seven floats per sphere: x,y,z, r,g,b, radius
+        loader::SpheresFromFile::create(this,addIfRequired("spheres://",contentDescriptor)+":stride=7:ridx=6:cidx=3");
       } else if (endsWith(contentDescriptor,".vmdmesh")) {
         loader::VMDMesh::create(this,addIfRequired("vmdmesh://",contentDescriptor));
       } else if (endsWith(contentDescriptor,".tri")) {

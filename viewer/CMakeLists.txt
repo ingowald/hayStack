@@ -88,3 +88,21 @@ if (HS_CLIENT_SERVER)
   )
   target_compile_definitions(hsClient PUBLIC -DHS_CLIENT=1)
 endif()
+
+# ==================================================================
+# optional: if cuda is available, let the apps query how many GPUs
+# there are. linked statically, so the binaries still run on machines
+# that do not have cuda installed
+# ==================================================================
+find_package(CUDAToolkit QUIET)
+if (TARGET CUDA::cudart_static)
+  message(STATUS "#hs: found cuda ${CUDAToolkit_VERSION}, enabling cuda GPU detection")
+  foreach(app hsOffline hsViewer hsServer hsClient)
+    if (TARGET ${app})
+      target_compile_definitions(${app} PRIVATE HS_CUDA=1)
+      target_link_libraries(${app} PRIVATE CUDA::cudart_static)
+    endif()
+  endforeach()
+else()
+  message(STATUS "#hs: cuda not found, building without cuda GPU detection")
+endif()

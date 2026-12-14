@@ -56,7 +56,11 @@ my command line parameters. In no particular order:
   mpi ranks, or 8 GPUs in a single-process/multi-GPU manner), one has
   to be specify `-ndg 8`.
 - `-dp` request data parallel rendering. input data gets partitioned into
-  'ndg' partitions, and every set of ndg machines gets one piece of data each
+  'ndg' partitions, and every set of ndg machines gets one piece of data each.
+  When run as a single process (no MPI) and built with CUDA, this uses all
+  GPUs that CUDA reports; set `HS_CUDA_DEVICES=0,1,...` to override. If `-ndg`
+  is not specified, it defaults to one data group per MPI rank, or, in a single
+  process, to one per GPU.
 - `-dr` request data *replicated* rendering; all ranks will get all content.
 
 ### Unordered:
@@ -198,6 +202,11 @@ and others can be used for color mapping. Supported parameters:
 - any color-mapper specific parameters see below
 - any anari material specific parameters see below
 
+Files ending in `.spheres.f32` can be specified without `spheres://`,
+and are then read as seven floats per sphere (`x,y,z,r,g,b,radius`);
+i.e., `file.spheres.f32` is the same as
+`spheres://file.spheres.f32:stride=7:ridx=6:cidx=3`.
+
 Examples:
 - `./hsViewer
   spheres://~/models/0004004.vx.xyzf.flt:stride=4:radius=.001:baseColor=.3,.7,.3`:
@@ -259,7 +268,7 @@ following arguments are recognized:
 
 To run data replicated, single process, whatever local GPUs you have:
 ```
-./hsOffline -dp \
+./hsOffline -dr \
 	cm://defaults:cmidx=0 \
 	ts.tri://defaults:stride=4:sidx=3:map=-4,+4 \
 	lander-iso_vortMag_2.4_mapped_w/*tstri1 \
