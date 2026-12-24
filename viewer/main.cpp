@@ -519,13 +519,19 @@ int main(int ac, char **av)
       gpuIDs = selectGPUs(world,localRank,localSize);
   }
   assert(!gpuIDs.empty());
-  world->barrier();
+
+  // Don't let one rank enter MPI_Finalize while others start loading data.
+  const int missingMode = (fromCL.dpMode == DPMODE_NOT_SPECIFIED);
+  if (world->size > 1 && world->allReduceMax(missingMode)) {
+    if (world->rank == 0)
+      std::cerr << "#hs: missing MPI data mode. Specify -dp (--data-parallel), "
+                   "-dr (--data-replicated), or -ndg <n> on every rank.\n";
+    Comm::mpiFinalize();
+    exit(world->rank == 0 ? 1 : 0);
+  }
 
   PING; PRINT(gpuIDs.size());
-  
-  if (world->size > 1 && fromCL.dpMode == DPMODE_NOT_SPECIFIED)
-    throw std::runtime_error("you're running haystack in MPI mode, and with more than one rank, but didn't specify num data groups (-ndg <n>), or whether you want to run data parallel (-dp|--data-parallel) or data replicated (-dr|--data-replicated). Just to make sure we're not actually running the wrong mode I'll hereby bail out ...");
-  
+
   if (fromCL.ndg == 0) {
     if (fromCL.dpMode == DPMODE_DATA_PARALLEL && world->size > 1)
       // we _are_ run in mpi mode with more than one rank, and in data
