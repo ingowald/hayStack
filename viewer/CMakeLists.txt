@@ -106,3 +106,16 @@ if (TARGET CUDA::cudart_static)
 else()
   message(STATUS "#hs: cuda not found, building without cuda GPU detection")
 endif()
+
+# ==================================================================
+# install rules for whichever apps are enabled. keep the link-time
+# library paths (e.g., to libanari) in the installed binaries' rpath,
+# else cmake strips them and the apps may not find those libs
+# ==================================================================
+include(GNUInstallDirs)
+foreach(app hsOffline hsViewer hsServer hsClient)
+  if (TARGET ${app})
+    set_target_properties(${app} PROPERTIES INSTALL_RPATH_USE_LINK_PATH ON)
+    install(TARGETS ${app} RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
+  endif()
+endforeach()
