@@ -186,6 +186,57 @@ namespace hm {
 #endif
   }
 
+  /*! which of the processes on this node we are, as told by whatever
+      launched us; or -1 if unknown (e.g., if not launched through
+      mpirun). Other than determineLocalProcessID() this also works
+      before MPI is initialized */
+  int getLocalRankFromLauncher()
+  {
+    for (auto varName : { "OMPI_COMM_WORLD_LOCAL_RANK", // open mpi
+                          "MPI_LOCALRANKID",            // mpich, intel mpi
+                          "MV2_COMM_WORLD_LOCAL_RANK",  // mvapich
+                          "SLURM_LOCALID" }) {
+      const char *var = getenv(varName);
+      if (var && *var) return atoi(var);
+    }
+    return -1;
+  }
+
+  /*! make sure that this rank's GPU has an active cuda context, which
+      has to happen _before_ MPI gets initialized: open mpi only
+      enables direct GPU-to-GPU transfers between ranks on the same
+      node if there already is one at that time, and otherwise silently
+      copies everything through host memory, which is several times
+      slower. The GPU chosen here should be the (first) one that
+      selectGPUs() will later pick. */
+  void activateGPUBeforeMPI()
+  {
+#if HS_CUDA
+    const int localRank = getLocalRankFromLauncher();
+    const int numDevices = getNumCudaDevices();
+    if (localRank < 0 || numDevices == 0) return;
+
+    int gpuID = localRank;
+    const char *hcd = getenv("HS_CUDA_DEVICES");
+    const char *cvd = getenv("CUDA_VISIBLE_DEVICES");
+    if (hcd && *hcd)
+      gpuID = atoi(hcd);
+    else if (cvd && *cvd)
+      gpuID = 0;
+    if (gpuID < 0) gpuID = 0;
+
+    // setting the device alone does not create a context in older
+    // versions of cuda, but allocating memory always does
+    void *mem = nullptr;
+    if (cudaSetDevice(gpuID % numDevices) == cudaSuccess &&
+        cudaMalloc(&mem,1) == cudaSuccess)
+      cudaFree(mem);
+    else
+      std::cerr << "#hs: could not activate GPU before initializing MPI;"
+                << " MPI may be slow" << std::endl;
+#endif
+  }
+
   std::vector<int> selectGPUs(Comm::SP world, int localRank, int localSize)
   {
 #ifdef __APPLE__
@@ -340,11 +391,9 @@ using namespace hm;
 
 int main(int ac, char **av)
 {
-  // /*! init ALL gpus - let's do that right away, so gpus are
-  //     initailized before mpi even gets to run */
-  // hs::initAllGPUs();
-
-  // hs::mpi::init(ac, av);
+#if HS_MPI
+  activateGPUBeforeMPI();
+#endif
   hs::Comm::mpiInit(ac, av);
   
   /*! create MPI world, or wrapper equivalent */
