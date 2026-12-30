@@ -10,7 +10,7 @@ namespace hs {
         the given direction (z is up); not normalized yet */
     static float lightCageRadiance(vec3f dir)
     {
-      const float strip = 20.f, wall = .25f, floor = .1f;
+      const float strip = 60.f, wall = .25f, floor = .1f;
 
       // the room is a box around the origin, find where we hit that
       const vec3f halfSize(2.5f,3.5f,1.5f);
@@ -24,14 +24,14 @@ namespace hs {
         if (dir.z < 0.f) return floor;
         // ceiling: five long strips from front to back
         const float distToStrip = fabsf(P.x - .9f*roundf(P.x/.9f));
-        return (distToStrip < .13f && fabsf(P.y) < 3.f) ? strip : wall;
+        return (distToStrip < .055f && fabsf(P.y) < 3.f) ? strip : wall;
       }
       // walls: two horizontal strips, which end before the corners
       const float along = (t == tx) ? P.y : P.x;
       const float width = (t == tx) ? halfSize.y : halfSize.x;
       const bool  onStrip
         =  fabsf(along) < width-.4f
-        && (fabsf(P.z-.85f) < .1f || fabsf(P.z-.1f) < .1f);
+        && (fabsf(P.z-.85f) < .04f || fabsf(P.z-.1f) < .04f);
       return onStrip ? strip : wall;
     }
     
@@ -39,10 +39,10 @@ namespace hs {
         strips on each of its sides */
     static float fullLightCageRadiance(vec3f dir)
     {
-      const float strip = 20.f, wall = .25f;
+      const float strip = 60.f, wall = .25f;
       // number of strips in each direction, and their (half) width
       const int   numStrips = 4;
-      const float halfWidth = .035f;
+      const float halfWidth = .014f;
 
       const vec3f a(fabsf(dir.x),fabsf(dir.y),fabsf(dir.z));
       const float maxDim = std::max(a.x,std::max(a.y,a.z));
