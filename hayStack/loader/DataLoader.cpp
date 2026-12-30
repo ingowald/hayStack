@@ -161,7 +161,8 @@ namespace hs {
           if (sharedLights.lightCage > 0.f)
             lights->envMapLight
               = loader::createLightCage(sharedLights.lightCage,
-                                        sharedLights.lightCageUp);
+                                        sharedLights.lightCageUp,
+                                        sharedLights.lightCageIsFull);
           
           lights->dirLights = sharedLights.directional;
           lights->quadLights = sharedLights.quad;

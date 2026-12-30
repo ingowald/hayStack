@@ -50,6 +50,14 @@ my command line parameters. In no particular order:
   room. Useful for seeing what glossy materials look like. An intensity
   of 1 is about as bright as `--ambient 1`; use `--ambient 0` to only
   have the light cage. 'Up' is the camera's up vector.
+- `--light-cage-full float`: same, but with a grid of light strips in all
+  six directions, including from below. For objects that are floating in
+  thin air, rather than standing on some ground.
+
+E.g., to see a mesh with a glossy material in a light cage:
+```
+./hsViewer ts.tri://mesh.tri:metallic=.3:roughness=.2 --ambient 0 --light-cage .6
+```
 
 ### Multi-GPU and/or Multi-Node Parallel Rendering Related:
 

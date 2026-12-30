@@ -445,8 +445,10 @@ int main(int ac, char **av)
     } else if (arg == "-env" || arg == "--env-map") {
       fromCL.envMapFileName = av[++i];
       localPartitions->replicated.sharedLights.envMap = fromCL.envMapFileName;
-    } else if (arg == "--light-cage") {
+    } else if (arg == "--light-cage" || arg == "--light-cage-full") {
       localPartitions->replicated.sharedLights.lightCage = std::stof(av[++i]);
+      localPartitions->replicated.sharedLights.lightCageIsFull
+        = (arg == "--light-cage-full");
     } else if (arg == "--num-frames") {
       fromCL.numFramesAccum = std::stoi(av[++i]);
     } else if (arg == "--ambient") {

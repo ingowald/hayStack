@@ -34,6 +34,7 @@ namespace hs {
     /*! intensity of the procedural light cage environment map, and
         which way is up; no light cage if that's 0. See LightCage.h */
     float       lightCage = 0.f;
+    bool        lightCageIsFull = false;
     vec3f       lightCageUp { 0.f, 1.f, 0.f };
   };
 

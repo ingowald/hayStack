@@ -35,7 +35,33 @@ namespace hs {
       return onStrip ? strip : wall;
     }
     
-    mini::EnvMapLight::SP createLightCage(float intensity, vec3f up)
+    /*! same for the 'full' light cage: a cube with a grid of light
+        strips on each of its sides */
+    static float fullLightCageRadiance(vec3f dir)
+    {
+      const float strip = 20.f, wall = .25f;
+      // number of strips in each direction, and their (half) width
+      const int   numStrips = 4;
+      const float halfWidth = .035f;
+
+      const vec3f a(fabsf(dir.x),fabsf(dir.y),fabsf(dir.z));
+      const float maxDim = std::max(a.x,std::max(a.y,a.z));
+      // position on that side of the cube, in [-1,+1]
+      const vec3f P = dir / maxDim;
+      const vec2f uv
+        = maxDim == a.x ? vec2f(P.y,P.z)
+        : maxDim == a.y ? vec2f(P.x,P.z)
+        :                 vec2f(P.x,P.y);
+      auto onStrip = [&](float f) {
+        // strips are centered in cells, so none are on the cube's edges
+        const float cell = (f+1.f)*.5f*numStrips;
+        return fabsf(cell-floorf(cell)-.5f)*2.f/numStrips < halfWidth;
+      };
+      return onStrip(uv.x) || onStrip(uv.y) ? strip : wall;
+    }
+    
+    mini::EnvMapLight::SP createLightCage(float intensity, vec3f up,
+                                          bool full)
     {
       const vec2i size(2048,1024);
       const int   samplesPerAxis = 3;
@@ -59,9 +85,12 @@ namespace hs {
               const float theta
                 = (iy+(sy+.5f)/samplesPerAxis)/size.y * pi;
               // first row is straight down
-              radiance += lightCageRadiance(vec3f(cosf(phi)*sinf(theta),
-                                                  sinf(phi)*sinf(theta),
-                                                  -cosf(theta)));
+              const vec3f dir(cosf(phi)*sinf(theta),
+                              sinf(phi)*sinf(theta),
+                              -cosf(theta));
+              radiance += full
+                ? fullLightCageRadiance(dir)
+                : lightCageRadiance(dir);
             }
           radiance /= samplesPerAxis*samplesPerAxis;
           texels[ix+iy*(size_t)size.x] = vec4f(vec3f(radiance),1.f);
