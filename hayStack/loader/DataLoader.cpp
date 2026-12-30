@@ -200,15 +200,26 @@ namespace hs {
 
     /*! helper function that creates an mini::ANARIMaterial from
         parameters specified in the given dataURL */
-    mini::ANARIMaterial::SP parseAnariMaterial(const ResourceSpecifier &data)
+    mini::ANARIMaterial::SP
+    parseAnariMaterial(const ResourceSpecifier &data,
+                       const mini::ANARIMaterial::SP &defaults)
     {
       mini::ANARIMaterial::SP mat      
         = std::make_shared<mini::ANARIMaterial>();
-      mat->opacity   = data.get_float("opacity",1.f);
-      mat->baseColor = data.get_vec3f("baseColor",vec3f(.7f));
-      mat->metallic  = data.get_float("metallic",0.f);
-      mat->roughness = data.get_float("roughness",.1f);
-      mat->emissive  = data.get("emissive",vec3f(0.f));
+      if (defaults)
+        *mat = *defaults;
+      else {
+        mat->opacity   = 1.f;
+        mat->baseColor = vec3f(.7f);
+        mat->metallic  = 0.f;
+        mat->roughness = .1f;
+        mat->emissive  = vec3f(0.f);
+      }
+      mat->opacity   = data.get_float("opacity",mat->opacity);
+      mat->baseColor = data.get_vec3f("baseColor",mat->baseColor);
+      mat->metallic  = data.get_float("metallic",mat->metallic);
+      mat->roughness = data.get_float("roughness",mat->roughness);
+      mat->emissive  = data.get("emissive",mat->emissive);
       return mat;      
     }
     

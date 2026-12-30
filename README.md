@@ -179,6 +179,15 @@ and others can be used for color mapping. Supported parameters:
 - any color-mapper specific parameters see below
 - any anari material specific parameters see below
 
+If the file name is `defaults` then no file gets read; the `stride`,
+`sidx`, `cidx`, `map`, and `cmidx` parameters, and all anari material
+specific parameters, then become the defaults for all other `ts.tri://`
+(and `.tstri1`) files. Parameters that are specified for a specific file
+still override those. Eg,
+`ts.tri://defaults:stride=4:sidx=3:map=-4,+4:metallic=.3:roughness=.2
+*.tstri1` reads all files with four floats per vertex, maps the fourth
+one to a color, and makes all of these meshes slightly glossy.
+
 ### `spheres://`: Binary spheres file format. 
 
 Content descriptor is a (binary) file made up of floats that form

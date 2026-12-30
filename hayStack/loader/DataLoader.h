@@ -14,8 +14,12 @@ namespace hs {
   namespace loader {
     
     /*! helper function that creates an mini::ANARIMaterial from
-        parameters specified in the given dataURL */
-    mini::ANARIMaterial::SP parseAnariMaterial(const ResourceSpecifier &dataURL);
+        parameters specified in the given dataURL. Those that aren't
+        specified in there come from 'defaults'; or, if that is null,
+        are what the README says they are */
+    mini::ANARIMaterial::SP
+    parseAnariMaterial(const ResourceSpecifier &dataURL,
+                       const mini::ANARIMaterial::SP &defaults = {});
     
       
     /*! helper function that checks if a given string has another as prefix */

@@ -30,6 +30,9 @@ namespace hs {
       static int default_sidx;
       static int default_cidx;
       static int default_stride;
+      /*! material parameters given in 'ts.tri://defaults:...'; null if
+          there weren't any */
+      static mini::ANARIMaterial::SP default_material;
     };
   
   }

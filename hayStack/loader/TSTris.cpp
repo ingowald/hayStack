@@ -40,6 +40,7 @@ namespace hs {
         default_stride = data.get_int("stride",default_stride);
         default_sidx   = data.get_int("sidx",default_sidx);
         default_cidx   = data.get_int("cidx",default_cidx);
+        default_material = parseAnariMaterial(data,default_material);
         ColorMappingMetaContent::default_domain
           = data.get_vec2f("map",ColorMappingMetaContent::default_domain);
         ColorMappingMetaContent::default_cmIndex
@@ -80,12 +81,13 @@ namespace hs {
     int TSTriContent::default_sidx   = -1;
     int TSTriContent::default_cidx   = -1;
     int TSTriContent::default_stride = 3;
+    mini::ANARIMaterial::SP TSTriContent::default_material;
     
     void   TSTriContent::executeLoad(OnePartition &dataGroup) 
     {
       TriangleMesh::SP mesh = TriangleMesh::create();
       // in dataloader.cpp, in case we need to add more material params:
-      mesh->material = parseAnariMaterial(data);
+      mesh->material = parseAnariMaterial(data,default_material);
 
       /* number of scalar values for each sphere, first three are
          always x,y,z position */
