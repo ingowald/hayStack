@@ -1328,7 +1328,12 @@ namespace hm {
     SET_FLOAT3(emissive);
     SET_TEXTURE(emissive);
     SET_TEXTURE(occlusion);
-    SET_INT(alphaMode);
+    // (anari wants this as a string)
+    anari::setParameter(anari.device,material,"alphaMode",
+                        disney->alphaMode == mini::ANARIMaterial::AM_OPAQUE
+                        ? "opaque"
+                        : (disney->alphaMode == mini::ANARIMaterial::AM_MASK
+                           ? "mask" : "blend"));
     SET_FLOAT1(alphaCutoff);
     SET_FLOAT1(specular);
     SET_TEXTURE(specular);
@@ -1359,7 +1364,6 @@ namespace hm {
     SET_FLOAT1(iridescenceThickness);
     SET_TEXTURE(iridescenceThickness);
 
-    anari::setParameter(anari.device,material,"alphaMode","blend");
     anari::commitParameters(anari.device, material);
     return {material,"baseColor"};
   }
