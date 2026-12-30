@@ -31,6 +31,10 @@ namespace hs {
     std::vector<mini::DirLight>  directional;
     std::vector<mini::QuadLight> quad;
     std::string envMap;
+    /*! intensity of the procedural light cage environment map, and
+        which way is up; no light cage if that's 0. See LightCage.h */
+    float       lightCage = 0.f;
+    vec3f       lightCageUp { 0.f, 1.f, 0.f };
   };
 
   /*! data that is *not* partitioned across data groups, but that

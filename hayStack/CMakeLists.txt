@@ -31,6 +31,8 @@ set(LOADER_SOURCES
   loader/LoadableContent.h
   loader/ResourceSpecifier.cpp
   loader/MiniContent.h
+  loader/LightCage.h
+  loader/LightCage.cpp
   loader/MiniContent.cpp
   loader/XFContent.h
   loader/XFContent.cpp

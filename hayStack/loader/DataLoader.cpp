@@ -10,6 +10,7 @@
 #include "hayStack/loader/SpheresFromFile.h"
 #include "hayStack/loader/MaterialsTest.h"
 #include "hayStack/loader/BoxesFromFile.h"
+#include "hayStack/loader/LightCage.h"
 #include "hayStack/loader/MiniContent.h"
 #include "hayStack/loader/UMeshContent.h"
 #include "hayStack/loader/OBJContent.h"
@@ -151,11 +152,16 @@ namespace hs {
       const SharedLights &sharedLights = localPartitions.replicated.sharedLights;
       if (!sharedLights.directional.empty() ||
           !sharedLights.quad.empty() ||
-          sharedLights.envMap != "")
+          sharedLights.envMap != "" ||
+          sharedLights.lightCage > 0.f)
         for (auto mp : localPartitions.myPartitions) {
         // for (int i=0;i<localPartitions.numPartitionsOnThisRank();i++) {
           mini::Scene::SP lights
             = loadEnvMap(sharedLights.envMap);
+          if (sharedLights.lightCage > 0.f)
+            lights->envMapLight
+              = loader::createLightCage(sharedLights.lightCage,
+                                        sharedLights.lightCageUp);
           
           lights->dirLights = sharedLights.directional;
           lights->quadLights = sharedLights.quad;

@@ -445,6 +445,8 @@ int main(int ac, char **av)
     } else if (arg == "-env" || arg == "--env-map") {
       fromCL.envMapFileName = av[++i];
       localPartitions->replicated.sharedLights.envMap = fromCL.envMapFileName;
+    } else if (arg == "--light-cage") {
+      localPartitions->replicated.sharedLights.lightCage = std::stof(av[++i]);
     } else if (arg == "--num-frames") {
       fromCL.numFramesAccum = std::stoi(av[++i]);
     } else if (arg == "--ambient") {
@@ -597,6 +599,7 @@ int main(int ac, char **av)
   int numDataGroupsGlobally = fromCL.ndg;
   int dataPerRank   = fromCL.dpr;
   //  LocalModel thisRankData;
+  localPartitions->replicated.sharedLights.lightCageUp = fromCL.camera.vu;
   loader.loadData(*localPartitions,numDataGroupsGlobally,dataPerRank);
   if (fromCL.mergeUnstructuredMeshes) {
     std::cout << "merging potentially separate unstructured "

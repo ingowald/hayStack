@@ -44,6 +44,12 @@ my command line parameters. In no particular order:
 - `--env-map miniWithEnvMap.mini`: same as `--lights`, but
   specifically for an environment map. will at some point get
   superseded by --lights.
+- `--light-cage float`: creates an environment map, of given intensity,
+  that looks like the light cages used for judging the shape of cars:
+  long, bright light strips on the ceiling and walls of a darker
+  room. Useful for seeing what glossy materials look like. An intensity
+  of 1 is about as bright as `--ambient 1`; use `--ambient 0` to only
+  have the light cage. 'Up' is the camera's up vector.
 
 ### Multi-GPU and/or Multi-Node Parallel Rendering Related:
 
