@@ -106,8 +106,7 @@ namespace hm {
                         "maxVolumeBounces",
                         volumeScatterSettings.maxVolumeBounces);
     auto &bgColor = hayMaker->localPartitions->replicated.globalRenderSettings.bgColor;
-    if (isnan(bgColor.x) ||
-        bgColor.x < 0.f) { 
+    if (!hasExplicitBackground()) {
       std::vector<vec4f> bgGradient = {
         vec4f(.9f,.9f,.9f,1.f),
         vec4f(0.15f, 0.25f, .8f,1.f),
@@ -734,6 +733,12 @@ namespace hm {
     lights.push_back(light);
   }
         
+  bool AnariDeviceRenderer::hasExplicitBackground() const
+  {
+    auto &bgColor = hayMaker->localPartitions->replicated.globalRenderSettings.bgColor;
+    return !isnan(bgColor.x) && bgColor.x >= 0.f;
+  }
+
   void AnariDeviceRenderer::createAndAdd(const mini::EnvMapLight &ml)
   {
     std::cout << MINI_TERMINAL_YELLOW
@@ -764,6 +769,9 @@ namespace hm {
     anari::setParameter(anari.device,light,"direction",
                         (const anari::math::float3&)dir);
     anari::setParameter(anari.device,light,"scale",1.f);
+    // show the env map, unless the user asked for a specific background;
+    // it still illuminates the scene, and shows up in reflections
+    anari::setParameter(anari.device,light,"visible",!hasExplicitBackground());
     anari::commitParameters(anari.device,light);
     lights.push_back(light);
   }

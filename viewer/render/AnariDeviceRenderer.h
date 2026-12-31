@@ -141,6 +141,8 @@ namespace hm {
     void createAndAdd(const mini::QuadLight &ml);
     void createAndAdd(const mini::DirLight &ml);
     void createAndAdd(const mini::EnvMapLight &ml);
+    /*! whether the user asked for a specific background color */
+    bool hasExplicitBackground() const;
 
     // ==================================================================
     // materials

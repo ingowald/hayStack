@@ -83,7 +83,11 @@ E.g., to see a mesh with a glossy material in a light cage:
 - `-spp int`: number of samples/paths per pixel
 - `--[no-]denoise`: enable/disable denoising
 - `--measure`: render for given number of frames/seconds, and print time per frame
-- `--bg-color r g b a`: specify (constant) background color
+- `--bg-color r g b a`: specify (constant) background color. This also
+  hides the environment map (if there is one) behind that color; it still
+  illuminates the scene, and shows up in reflections. Without this,
+  scenes with an environment map show that, and all others a color gradient
+- `--no-bg`: same, with a fully transparent (black) background
 - `--ambient float`: ambient illumination
 
 # Interactive Viewer Controls
