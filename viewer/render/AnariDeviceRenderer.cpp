@@ -836,14 +836,17 @@ namespace hm {
     anari::setParameterArray1D(anari.device, scalarMapper, "image",
                                (const anari::math::float4*)colorMap.data(),
                                colorMap.size());
-    float scale = 1.f / (inputRange.upper-inputRange.lower);
+    // guard against constant scalar fields, which have a zero-width range
+    float width = inputRange.upper-inputRange.lower;
+    float scale = width > 0.f ? 1.f / width : 1.f;
     struct {
       vec4f v0,v1,v2,v3;
     } xfm;
-    xfm.v0={scale,0.f,0.f,-inputRange.lower/scale};
+    // matrix is column-major, so the offset goes into the last column
+    xfm.v0={scale,0.f,0.f,0.f};
     xfm.v1={0.f,1.f,0.f,0.f};
     xfm.v2={0.f,0.f,1.f,0.f};
-    xfm.v3={0.f,0.f,0.f,1.f};
+    xfm.v3={-inputRange.lower*scale,0.f,0.f,1.f};
     anariSetParameter(anari.device,scalarMapper,
                       "inTransform",
                       ANARI_FLOAT32_MAT4,
