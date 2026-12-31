@@ -37,7 +37,7 @@ namespace hs {
       mini::DisneyMaterial::SP mat = std::make_shared<mini::DisneyMaterial>();
       mat->metallic = .3f;
       mat->roughness = 0.5f;
-      mat->transmission = .1f;
+      mat->transmission = .6f;
       mesh->material = mat;//mini::Matte::create();
       if (data.numParts > 1)
         throw std::runtime_error("cannot split meshes yet");
