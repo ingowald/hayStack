@@ -20,6 +20,7 @@
 #include <vtkGenericDataObjectReader.h>
 #include <vtkPolyDataReader.h>
 #include <vtkCellArray.h>
+#include <vtkCellArrayIterator.h>
 #endif
 
 #include <cstring>
@@ -35,58 +36,92 @@ namespace hs {
                         vtkPolyData *poly)
       {
         const std::string requestedScalar=data.get("scalar","");
-        vtkPointData *pointData = poly->GetPointData();        
-        assert(pointData);
-        vtkCellData  *cellData  = poly->GetCellData();
-        assert(cellData);
-
-        int numPointArrays = pointData->GetNumberOfArrays();
-        bool scalarsOnVertices = (numPointArrays > 0);
-        vtkDataArray *scalarArray = 0;
-        bool havePerCellData;
-        if (scalarsOnVertices) {
-          for(int i=0;i<numPointArrays;++i) {
-            std::string name = pointData->GetArrayName(i);
-            if (requestedScalar != "" && name != requestedScalar) {
-              std::cout << "#hs.vtp:  - found (and skipped) scalar " << name
-                        << std::endl;
-              continue;
-            }
-            scalarArray = pointData->GetArray(i);
-            break;
-          }
-        } else {
-          int numCellArrays  = cellData->GetNumberOfArrays();
-          throw std::runtime_error("cell centric vtk data not yet supported");
-        }
-        if (requestedScalar != "" && scalarArray==nullptr) 
-          throw std::runtime_error
-            ("requested scalar '"+requestedScalar+"', not found");
-
-        TriangleMesh mesh;
-        int numPoints = poly->GetNumberOfPoints();
-        for (int i=0;i<numPoints;i++) {
-        }
+        const vtkIdType numPoints = poly->GetNumberOfPoints();
+        if (numPoints == 0)
+          throw std::runtime_error("no points found in vtk file "+data.where);
+        if (numPoints > std::numeric_limits<int>::max())
+          throw std::runtime_error("too many points in vtk file "+data.where);
         
-        // now, parse the actual polys...
-        for (int polyIdx=0; polyIdx<poly->GetNumberOfPolys(); polyIdx++) {
-          vtkCell   *cell    = poly->GetCell(polyIdx);
-          vtkIdList *cellIDs = cell->GetPointIds();
-          int numIDs = cellIDs->GetNumberOfIds();
-          for (int i=2;i<numIDs;i++) {
+        TriangleMesh::SP mesh = TriangleMesh::create();
 
-            int i0 = cellIDs->GetId(0);
-            int i1 = cellIDs->GetId(i-1);
-            int i2 = cellIDs->GetId(i);
-            
-            vec3d p0,p1,p2;
-            poly->GetPoint(i0,&p0.x);
-            poly->GetPoint(i1,&p1.x);
-            poly->GetPoint(i2,&p2.x);
-            
-            
+        // ---- vertices ----
+        mesh->vertices.resize(numPoints);
+        for (vtkIdType i=0;i<numPoints;i++) {
+          double p[3];
+          poly->GetPoint(i,p);
+          mesh->vertices[i] = vec3f((float)p[0],(float)p[1],(float)p[2]);
+        }
+
+        // ---- triangles; polygons get split into triangle fans ----
+        // iterate the polys array directly: cell IDs also count verts
+        // and lines, so cell #i isn't necessarily polygon #i
+        auto polys = vtk::TakeSmartPointer(poly->GetPolys()->NewIterator());
+        for (polys->GoToFirstCell();!polys->IsDoneWithTraversal();
+             polys->GoToNextCell()) {
+          vtkIdType numIDs;
+          const vtkIdType *ids;
+          polys->GetCurrentCell(numIDs,ids);
+          for (vtkIdType i=0;i<numIDs;i++)
+            if (ids[i] < 0 || ids[i] >= numPoints)
+              throw std::runtime_error
+                ("polygon vertex index out of range in "+data.where);
+          for (vtkIdType i=2;i<numIDs;i++)
+            mesh->indices.push_back(vec3i((int)ids[0],(int)ids[i-1],(int)ids[i]));
+        }
+        if (poly->GetNumberOfStrips() > 0)
+          std::cerr << "#hs.vtp: WARNING - ignoring "
+                    << poly->GetNumberOfStrips()
+                    << " triangle strips (not supported)" << std::endl;
+        if (mesh->indices.empty())
+          throw std::runtime_error("no polygons found in vtk file "+data.where);
+
+        // ---- normals ----
+        vtkPointData *pointData = poly->GetPointData();
+        vtkDataArray *normals = pointData->GetNormals();
+        if (normals && normals->GetNumberOfTuples() == numPoints) {
+          mesh->normals.resize(numPoints);
+          for (vtkIdType i=0;i<numPoints;i++) {
+            double n[3];
+            normals->GetTuple(i,n);
+            mesh->normals[i] = vec3f((float)n[0],(float)n[1],(float)n[2]);
           }
         }
+
+        // ---- scalars: the requested one, or first single-component one ----
+        vtkDataArray *scalarArray = nullptr;
+        for (int i=0;i<pointData->GetNumberOfArrays();++i) {
+          vtkDataArray *array = pointData->GetArray(i);
+          // null for non-numeric arrays
+          if (!array || array->GetNumberOfComponents() != 1) continue;
+          const std::string name = array->GetName() ? array->GetName() : "";
+          if (scalarArray || (requestedScalar != "" && name != requestedScalar)) {
+            std::cout << "#hs.vtp:  - found (and skipped) scalar " << name
+                      << std::endl;
+            continue;
+          }
+          std::cout << "#hs.vtp: using per-vertex scalar '" << name << "'"
+                    << std::endl;
+          scalarArray = array;
+        }
+        if (requestedScalar != "" && !scalarArray) 
+          throw std::runtime_error
+            ("requested scalar '"+requestedScalar+"' not found"
+             " (only single-component per-vertex scalars are supported)");
+        if (scalarArray) {
+          mesh->scalars.perVertex.resize(numPoints);
+          for (vtkIdType i=0;i<numPoints;i++)
+            mesh->scalars.perVertex[i] = (float)scalarArray->GetTuple1(i);
+        } else if (poly->GetCellData()->GetNumberOfArrays() > 0)
+          std::cerr << "#hs.vtp: WARNING - file has only per-cell scalars, "
+                    << "which are not supported; not color mapping" << std::endl;
+
+        mini::Matte::SP material = mini::Matte::create();
+        material->reflectance = vec3f((float)M_PI * .6f);
+        mesh->material = material;
+        dataGroup.triangleMeshes.push_back(mesh);
+        std::cout << "#hs.vtp: loaded " << mesh->vertices.size()
+                  << " points and " << mesh->indices.size()
+                  << " triangles from " << data.where << std::endl;
       }
     }
     
@@ -133,6 +168,8 @@ namespace hs {
                        const ResourceSpecifier &data)
     {
 #if HS_VTK
+      if (data.numParts > 1)
+        throw std::runtime_error("cannot split vtp files yet");
       loader->addContent(new VTPContent(data));
 #else
       throw std::runtime_error

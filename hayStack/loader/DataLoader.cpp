@@ -267,6 +267,8 @@ namespace hs {
           SpatiallyPartitionedUMeshContent::create(this,url);
         else if (url.type == "vtu")
           VTUContent::create(this,url);
+        else if (url.type == "vtp")
+          VTPContent::create(this,url);
         else if (url.type == "umesh")
           UMeshContent::create(this,url);
         else if (url.type == "xf")
@@ -290,7 +292,7 @@ namespace hs {
       if (endsWith(contentDescriptor,".umesh")) {
         UMeshContent::create(this,addIfRequired("umesh://",contentDescriptor));
       } else if (endsWith(contentDescriptor,".vtp")) {
-        VTPContent::create(this,contentDescriptor);
+        VTPContent::create(this,addIfRequired("vtp://",contentDescriptor));
       } else if (endsWith(contentDescriptor,".vtu")) {
         VTUContent::create(this,addIfRequired("vtu://",contentDescriptor));
       } else if (endsWith(contentDescriptor,".obj")) {
