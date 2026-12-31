@@ -191,16 +191,14 @@ namespace hs {
       drawList->AddRect(cvt(canvasPos),
                         cvt(canvasPos + canvasSize),
                         ImColor(180, 180, 180, 255));
-      ImGui::InvisibleButton("tfn_canvas", cvt(canvasSize));
-
-      if (!down0/*io.MouseDown[0]*/ && !down1/*io.MouseDown[1]*/)
-        clickedOnItem = false;
-      if (ImGui::IsItemHovered() && (down0/*io.MouseDown[0]*/ || down1/*io.MouseDown[1]*/))
-        clickedOnItem = true;
-
-      // printf("mousedown %i %i clicked %i\n",
-      //        down0,down1,//(int)io.MouseDown[0],(int)io.MouseDown[1],
-      //        (int)clickedOnItem);
+      ImGui::InvisibleButton("tfn_canvas", cvt(canvasSize),
+                             ImGuiButtonFlags_MouseButtonLeft |
+                             ImGuiButtonFlags_MouseButtonRight);
+      // 'active' means the mouse button was pressed _on_ the canvas,
+      // and has been held ever since (even if the mouse has left the
+      // canvas in the meantime). just moving over the canvas with a
+      // button that was pressed somewhere else does not count.
+      const bool drawing = ImGui::IsItemActive() && (down0 || down1);
 
       const ImVec2 minimum = ImGui::GetItemRectMin();
       const ImVec2 maximum = ImGui::GetItemRectMax();
@@ -208,17 +206,12 @@ namespace hs {
         std::min(std::max(io.MousePos.x, minimum.x), maximum.x),
         std::min(std::max(io.MousePos.y, minimum.y), maximum.y));
 
-      if (clickedOnItem) {
+      if (drawing) {
         vec2f mousePosition
           = (cvt(clippedMousePosition) - cvt(viewOffset)) / cvt(viewScale);
         mousePosition.x = clamp(mousePosition.x, 0.f, 1.f);
         mousePosition.y = clamp(mousePosition.y, 0.f, 1.f);
-        if (down0)//io.MouseDown[0])
-          mouseDrag(mousePosition, 0);
-        else if (down1)//ImGui::IsMouseDown(1))
-          mouseDrag(mousePosition, 1);
-        else
-          mouseDragEnd();
+        mouseDrag(mousePosition, down0 ? 0 : 1);
       } else {
         if (lastDragPos.x != -1) std::cout << "end drag" << std::endl;
         mouseDragEnd();

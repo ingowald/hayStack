@@ -39,7 +39,6 @@ namespace hs {
 
       // static owl::viewer::ColorMapLibrary colorMapLibrary;
       vec2f lastDragPos = -1.f;
-      bool clickedOnItem = false;
       ColorMap colorMap;
       int colorMapID = 0;
       GLuint uiTexture = (GLuint)-1;

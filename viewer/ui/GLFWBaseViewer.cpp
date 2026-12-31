@@ -521,6 +521,28 @@ namespace hs {
       gw->mouseButton(button,action,mods);
     }
 
+    /*! callback for the mouse cursor entering or leaving the window */
+    static void glfwindow_cursorEnter_cb(GLFWwindow *window, int entered)
+    {
+#ifdef GLFW_PLATFORM_WAYLAND
+      // on wayland, glfw drops any button release that happens after the
+      // cursor has left the window, so neither imgui nor we would ever
+      // learn that the button is no longer pressed. a regular drag to
+      // outside the window does _not_ trigger a 'leave' there (the window
+      // keeps the mouse until the button is released), so if we do get
+      // one with a button still pressed we have lost the mouse, and have
+      // to do the release ourselves. (on other platforms a regular drag
+      // does trigger a 'leave', but the release still gets reported)
+      if (entered || glfwGetPlatform() != GLFW_PLATFORM_WAYLAND)
+        return;
+      for (int button : { GLFW_MOUSE_BUTTON_LEFT,
+                          GLFW_MOUSE_BUTTON_RIGHT,
+                          GLFW_MOUSE_BUTTON_MIDDLE })
+        if (glfwGetMouseButton(window, button) == GLFW_PRESS)
+          glfwindow_mouseButton_cb(window, button, GLFW_RELEASE, /*mods*/0);
+#endif
+    }
+
     /*! callback for mouse wheel, or two-finger scrolling on a trackpad */
     static void glfwindow_scroll_cb(GLFWwindow *window,
                                     double xoffset,
@@ -610,6 +632,7 @@ namespace hs {
       resize(vec2i(width,height));
       glfwSetFramebufferSizeCallback(handle, glfwindow_reshape_cb);
       glfwSetMouseButtonCallback(handle, glfwindow_mouseButton_cb);
+      glfwSetCursorEnterCallback(handle, glfwindow_cursorEnter_cb);
       glfwSetScrollCallback(handle, glfwindow_scroll_cb);
       glfwSetKeyCallback(handle, glfwindow_key_cb);
       glfwSetCharCallback(handle, glfwindow_char_cb);
