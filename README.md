@@ -243,6 +243,24 @@ Examples:
   spheres://~/models/0004004.vx.xyzf.flt:stride=4:radius=.001:sidx=3:map=-20,80:map-colors=<filename>`:
   A file of spheres, with four floats per sphere; fourth component (index=3) is used for color mapping, mapping from [-20,80] to an ascii color map specified in given file name.
 
+### `vtp://`: VTK polygonal data (.vtp)
+
+Loads polygonal meshes from a VTK-enabled build of haystack. A plain
+`mesh.vtp` filename is also accepted. Use the explicit resource type
+when passing loader parameters, for example
+`vtp://mesh.vtp:scalar=temperature`.
+
+- Polygons are converted to triangle fans. The input must contain
+  polygons; triangle strips are ignored.
+- Point normals are imported when present and their tuple count matches
+  the point count.
+- `scalar=<name>` selects a single-component numeric point-data array.
+  Without this argument, the first such array is selected if present.
+  Cell-data scalars are not supported.
+- The loader does not support splitting a file with `N@` for `N > 1`.
+- VTK support must be compiled in (`HS_VTK`); a build configured with
+  `-DHS_DISABLE_VTK=ON` cannot load these files.
+
 ### Anari Material related arguments
 
 Not all, but some resource speficiers allow specifying and
